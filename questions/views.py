@@ -5,11 +5,14 @@ from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from questions.forms import AnswerForm,AskForm, MarkCorrectForm, VoteForm
+from .centrifugo import get_connection_token, get_question_channel, publish_new_answer
 from .models import Question, Answer, Tag
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.conf import settings
+from .cache import get_best_members, get_popular_tags
 
 def get_base_context():
-    return {'popular_tags': Tag.objects.popular()}
+    return {'popular_tags': get_popular_tags(),"best_members": get_best_members()}
 
 
 def paginate(objects_list, request, per_page=10):
@@ -65,6 +68,20 @@ def question(request, question_id):
         form = AnswerForm(request.POST)
         if form.is_valid():
             answer=form.save(author=request.user.profile, question=item)
+            publish_new_answer(
+                item.id,
+                {
+                    'id': answer.id,
+                    'content': answer.content,
+                    'author': answer.user.user.username,
+                    'avatar_url': answer.user.avatar.url if answer.user.avatar else '',
+                    'rating': answer.rating,
+                    'created': answer.created.strftime('%d.%m.%y %H:%M'),
+                    'like_url': reverse('vote_answer', args=[answer.id, 'like']),
+                    'dislike_url': reverse('vote_answer', args=[answer.id, 'dislike']),
+                    'mark_correct_url': reverse('mark_correct_answer', args=[item.id, answer.id]),
+                },
+            )
             ids = list(Answer.objects.for_question(item).values_list('id', flat=True))
             page = ids.index(answer.id) // 30 +1
             return HttpResponseRedirect(f"{reverse('question', args=[item.id])}?page={page}#answer-{answer.id}")
@@ -86,6 +103,9 @@ def question(request, question_id):
             'question': item,
             'form': form,
             'is_question_author': is_question_author,
+            'centrifugo_ws_url': settings.CENTRIFUGO_WS_URL,
+            'centrifugo_token': get_connection_token(request.user),
+            'centrifugo_channel': get_question_channel(item.id),
         },
     )
 

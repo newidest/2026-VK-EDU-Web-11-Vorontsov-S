@@ -1,9 +1,23 @@
+from datetime import timedelta
+from django.utils import timezone
 from django.db import models
-from django.db.models import Count
+from django.db.models import Q, Count
 
 class TagManager(models.Manager):
-    def popular(self,limit=10):
-        return self.annotate(num_questions=Count('questions')).order_by('-num_questions')[:10]
+    def popular(self,limit=10,days=90):
+        since=timezone.now()- timedelta(days=days)
+        return (
+            self.annotate(
+                num_questions=Count(
+                    'questions',
+                    filter=Q(
+                        questions__is_active=True,
+                        questions__created__gte=since,
+                    ),
+                )
+            )
+            .order_by('-num_questions', 'name')[:limit]
+        )
 
 class QuestionManager(models.Manager):
     def get_queryset(self):

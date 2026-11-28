@@ -27,10 +27,69 @@ services:
       - "8000:8000"
     depends_on:
       db:
+          condition: service_healthy
+      redis:
         condition: service_healthy
     command: >
       sh -c "python manage.py migrate &&
              python manage.py runserver 0.0.0.0:8000"
+
+  centrifugo:
+    container_name: centrifugo
+    image: centrifugo/centrifugo:v6
+    volumes:
+      - ./config.json:/centrifugo/config.json
+    command: centrifugo -c config.json
+    ports:
+      - 3000:8000
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  celery:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env.local
+    environment:
+      - POSTGRES_HOST=db
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A askPumpkin worker --loglevel=info
+
+  celerybeat:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env.local
+    environment:
+      - POSTGRES_HOST=db
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A askPumpkin beat --loglevel=info
 
 volumes:
   postgres_data:

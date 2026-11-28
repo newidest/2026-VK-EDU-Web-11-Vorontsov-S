@@ -157,3 +157,42 @@ MEDIA_ROOT=BASE_DIR/'media'
 LOGIN_URL='login'
 
 CSRF_FAILURE_VIEW = 'questions.views.csrf_failure'
+
+CENTRIFUGO_API_URL = os.getenv('CENTRIFUGO_API_URL', 'http://centrifugo:8000/api/publish')
+CENTRIFUGO_WS_URL = os.getenv('CENTRIFUGO_WS_URL', 'ws://localhost:3000/connection/websocket')
+CENTRIFUGO_API_KEY = os.getenv('CENTRIFUGO_API_KEY', '')
+CENTRIFUGO_TOKEN_HMAC_SECRET = os.getenv('CENTRIFUGO_TOKEN_HMAC_SECRET', '')
+CENTRIFUGO_NAMESPACE="questions"
+
+REDIS_HOST = os.getenv('REDIS_HOST', 'redis')
+REDIS_PORT = os.getenv('REDIS_PORT', '6379')
+REDIS_CACHE_DB = os.getenv('REDIS_CACHE_DB', '0')
+REDIS_BROKER_DB = os.getenv('REDIS_BROKER_DB', '1')
+REDIS_BEAT_DB = os.getenv('REDIS_BEAT_DB', '2')
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_CACHE_DB}',
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+        },
+        'TIMEOUT': 60 * 10,
+    }
+}
+
+CELERY_BROKER_URL = f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BROKER_DB}'
+CELERY_RESULT_BACKEND = f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}'
+
+CELERY_BEAT_SCHEDULER = 'redbeat.RedBeatScheduler'
+CELERY_REDBEAT_REDIS_URL = f'redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}'
+CELERY_BEAT_SCHEDULE = {
+    'update-popular-tags': {
+        'task': 'questions.tasks.update_popular_tags_task',
+        'schedule': 300.0
+    },
+    'update-best-members': {
+        'task': 'questions.tasks.update_best_members_task',
+        'schedule': 300.0, 
+    },
+}

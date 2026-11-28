@@ -1,4 +1,3 @@
-from django.shortcuts import render
 from core.forms import LoginForm, RegisterForm, ProfileForm
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required

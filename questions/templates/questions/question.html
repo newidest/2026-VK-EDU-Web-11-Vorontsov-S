@@ -9,15 +9,26 @@
   {% include 'includes/question_item.html' %}
 
 
-  <div class="content-header" style="margin-top: 30px;">
+  <div class="content-header">
     <h1 id="page-title">Answers</h1>
   </div>
 
-  {% for answer in page_obj %}
-    {% include 'includes/answer_item.html' %}
+  <div id="answers-list"
+       data-ws-url="{{ centrifugo_ws_url }}"
+       data-token="{{ centrifugo_token }}"
+       data-channel="{{ centrifugo_channel }}"
+       data-page="{{ page_obj.number }}"
+       data-question-id="{{ question.id }}"
+       data-is-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}"
+       data-is-question-author="{{ is_question_author|yesno:'true,false' }}"
+       data-default-avatar="{% static 'core/img/avatar.png' %}"
+       data-login-url="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">
+    {% for answer in page_obj %}
+      {% include 'includes/answer_item.html' %}
     {% empty %}
-      <h1>Пока нет ни одного ответа</h1>
-  {% endfor %}
+      <h1 id="no-answers-placeholder">Пока нет ни одного ответа</h1>
+    {% endfor %}
+  </div>
 
   {% if request.user.is_authenticated %}
     <form action="{% url 'question' question.id %}" method="POST" class="answer-form" novalidate>
@@ -42,5 +53,7 @@
 
 <script src="{% static 'questions/js/correct_answer.js' %}"></script>
 <script src="{% static 'questions/js/votes.js' %}"></script>
+<script src="{% static 'questions/js/centrifuge.js' %}"></script>
+<script src="{% static 'questions/js/rt_answers.js' %}"></script>
 
 {% endblock %}
