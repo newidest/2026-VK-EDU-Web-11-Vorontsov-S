@@ -10,6 +10,7 @@ from .models import Question, Answer, Tag
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.conf import settings
 from .cache import get_best_members, get_popular_tags
+from .tasks import publish_new_answer_task, send_email_task
 
 def get_base_context():
     return {'popular_tags': get_popular_tags(),"best_members": get_best_members()}
@@ -84,7 +85,16 @@ def question(request, question_id):
             )
             ids = list(Answer.objects.for_question(item).values_list('id', flat=True))
             page = ids.index(answer.id) // 30 +1
-            return HttpResponseRedirect(f"{reverse('question', args=[item.id])}?page={page}#answer-{answer.id}")
+            reciever_email=item.user.user.email
+            redirect_url=f"{reverse('question', args=[item.id])}?page={page}#answer-{answer.id}"
+            if reciever_email and item.user.id != request.user.profile.id:
+                send_email_task.delay(
+                    reciever=reciever_email,
+                    question_title=item.title,
+                    answer_author=answer.user.user.username,
+                    answer_url=request.build_absolute_uri(redirect_url)
+                )
+            return HttpResponseRedirect(redirect_url)
     else:
         form = AnswerForm()
 
@@ -184,3 +194,31 @@ def vote_question(request, question_id, vote_type):
 def vote_answer(request, answer_id, vote_type):
     return _vote(request, Answer, answer_id, vote_type)
 
+def search(request):
+    query = request.GET.get('q', '').strip()
+    queryset = Question.objects.search(query) if query else Question.objects.none()
+    return render_page(
+        request,
+        'questions/search.html',
+        queryset,
+        per_page=20,
+        extra_context={'query': query},
+        with_answer_counts=True,
+    )
+
+def search_suggest(request):
+    query = request.GET.get('q', '').strip()
+    if len(query) < 2:
+        return JsonResponse({'results': []})
+
+    questions = Question.objects.suggest(query, limit=7)
+    results = [
+        {
+            'id': q.id,
+            'title': q.title,
+            'snippet': (q.content[:100] + '...') if len(q.content) > 100 else q.content,
+            'url': reverse('question', args=[q.id]),
+        }
+        for q in questions
+    ]
+    return JsonResponse({'results': results})

@@ -4,6 +4,8 @@ from django.db.models.aggregates import Sum
 from django.urls import reverse
 from core.models import Profile
 from .managers import QuestionManager, AnswerManager, TagManager
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector, SearchVectorField
 
 
 class Tag(models.Model):
@@ -73,14 +75,25 @@ class BasePost(models.Model):
 class Question(BasePost):
     title = models.CharField(max_length=128, verbose_name='Заголовок')
     tags = models.ManyToManyField(Tag, blank=True, related_name='questions', verbose_name='Теги')
+    search_vector = SearchVectorField(null=True, blank=True, editable=False)
     objects = QuestionManager()
     all_objects=models.Manager()
+    SEARCH_VECTOR = (
+        SearchVector('title', weight='A', config='russian')
+        + SearchVector('content', weight='B', config='russian')
+    )
 
     def __str__(self):
         return self.title
 
     def get_absolute_url(self):
         return reverse('question', kwargs={'question_id': self.pk})
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get('update_fields')
+        super().save(*args, **kwargs)
+        if update_fields is None or 'title' in update_fields or 'content' in update_fields:
+            Question.all_objects.filter(pk=self.pk).update(search_vector=self.SEARCH_VECTOR)
 
     @classmethod
     def attach_answer_counts(cls, questions):
@@ -96,7 +109,11 @@ class Question(BasePost):
     class Meta:
         verbose_name = 'Вопрос'
         verbose_name_plural = 'Вопросы'
-        indexes=[models.Index(fields=['-created']),]
+        indexes=[
+            models.Index(fields=['-created']),
+            GinIndex(fields=['search_vector'], name='idx_question_search_vector'),
+        ]
+            
 
 
 class Answer(BasePost):

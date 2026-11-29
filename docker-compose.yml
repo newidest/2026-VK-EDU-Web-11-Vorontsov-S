@@ -91,5 +91,13 @@ services:
         condition: service_healthy
     command: celery -A askPumpkin beat --loglevel=info
 
+  maildev:
+    image: maildev/maildev:latest
+    container_name: maildev
+    ports:
+      - "1080:1080"
+      - "1025:1025"
+    restart: unless-stopped
+
 volumes:
   postgres_data:

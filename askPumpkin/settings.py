@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'core',
     'questions',
+    'django.contrib.postgres'
 ]
 
 MIDDLEWARE = [
@@ -135,7 +136,12 @@ STATIC_ROOT = BASE_DIR / 'static'
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': os.getenv('EMAIL_HOST', 'maildev'),
+            'port': int(os.getenv('EMAIL_PORT', 1025)),
+            'use_tls': False,
+        },
     },
 }
 
@@ -196,3 +202,5 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': 300.0, 
     },
 }
+
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@askpumpkin.local')
