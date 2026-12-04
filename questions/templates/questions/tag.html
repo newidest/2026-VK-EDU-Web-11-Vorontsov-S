@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-
+{% load static %}
 {% block title %}AskPupkin - Tag: {{ tag_name }}{% endblock %}
 
 {% block content %}
@@ -18,4 +18,5 @@
     {% include 'includes/pagination.html' %}
   {% endif %}
 </section>
+<script src="{% static 'questions/js/votes.js' %}"></script>
 {% endblock %}
