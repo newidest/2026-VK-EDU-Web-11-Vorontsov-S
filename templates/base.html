@@ -15,23 +15,45 @@
   <body>
     <header class="navbar">
       <a href="{% url 'index' %}" class="navbar-name">AskPumpkin</a>
-      <form action="" method="GET" class="navbar-search">
-        <input type="search" placeholder="Type something" required />
+      <form
+        action="{% url 'search' %}"
+        method="GET"
+        class="navbar-search"
+        data-suggest-url="{% url 'search_suggest' %}"
+      >
+        <input
+          type="search"
+          name="q"
+          id="navbar-search-input"
+          value="{{ request.GET.q|default:'' }}"
+          placeholder="Type something"
+          autocomplete="off"
+          required
+        />
         <button type="submit" class="submit">Search</button>
+        <div id="search-suggestions" class="search-suggestions" hidden></div>
       </form>
       {% if user.is_authenticated %}
       <div class="navbar-userBlock">
         {% if user.profile.avatar %}
-          <img alt="Avatar" id="navbar-avatar" src="{{ request.user.profile.avatar.url }}">
+        <img
+          alt="Avatar"
+          id="navbar-avatar"
+          src="{{ request.user.profile.avatar.url }}"
+        />
         {% endif %}
         <div class="navbar-userinfo">
           <div id="navbar-username">
             {{ user.profile.nickname|default:user.username}}
           </div>
           <a href="{% url 'profile' %}" id="settings">profile</a>
-          <form method="post" action="{% url 'logout' %}" >
+          <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input
+              type="hidden"
+              name="next"
+              value="{{ request.get_full_path }}"
+            />
             <button type="submit" id="logout">log out</button>
           </form>
           <a href="{% url 'ask' %}" id="ask-button">ask</a>
@@ -39,13 +61,13 @@
       </div>
       {% else %}
       <div class="navbar-auth-links">
-        <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">log in</a>
+        <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}"
+          >log in</a
+        >
         <a href="{% url 'register' %}">register</a>
         <a href="{% url 'ask' %}" id="ask-button">ask</a>
       </div>
       {% endif %}
-      
-      
     </header>
 
     <main class="content">
@@ -64,11 +86,13 @@
         <div class="sidebar-block">
           <h2>Best Members</h2>
           <ul class="members-list">
-            <li><a href="#">Mr. Freeman</a></li>
-            <li><a href="#">Dr. House</a></li>
-            <li><a href="#">Bender</a></li>
-            <li><a href="#">Queen Victoria</a></li>
-            <li><a href="#">V. Pupkin</a></li>
+            {% for member in best_members %}
+            <li>
+              <span>{{ member.nickname|default:member.user.username }}</span>
+            </li>
+            {% empty %}
+            <li>Нет данных</li>
+            {% endfor %}
           </ul>
         </div>
       </aside>
@@ -83,6 +107,6 @@
         </div>
       </div>
     </footer>
+    <script src="{% static 'questions/js/search.js' %}" defer></script>
   </body>
 </html>
-

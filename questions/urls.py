@@ -10,4 +10,6 @@ urlpatterns = [
     path('mark_correct/<int:question_id>/<int:answer_id>/', views.mark_correct_answer, name='mark_correct_answer'),
     path('vote/question/<int:question_id>/<str:vote_type>/', views.vote_question, name='vote_question'),
     path('vote/answer/<int:answer_id>/<str:vote_type>/', views.vote_answer, name='vote_answer'),
+    path('search/', views.search, name='search'),
+    path('search/suggest/', views.search_suggest, name='search_suggest'),
 ]

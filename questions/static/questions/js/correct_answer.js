@@ -15,58 +15,59 @@
     }
 
     const csrftoken = getCookie('csrftoken');
-    const correctButtons = document.querySelectorAll('button[data-correct-answer-id]');
 
-    for (const item of correctButtons) {
-        item.addEventListener('click', () => {
-            const request = new Request(
-                item.dataset.url,
-                {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken,
-                        'Accept': 'application/json',
-                    },
-                    mode: 'same-origin'
-                }
-            );
+    document.addEventListener('click', (event) => {
+        const item = event.target.closest('button[data-correct-answer-id]');
+        if (!item) return;
 
-            fetch(request)
-                .then((response) => {
-                    if (response.status === 401) {
-                        response.json().catch(() => ({})).then((data) => {
-                            const loginUrl = data.login_url || '/login/';
-                            const next = encodeURIComponent(window.location.pathname + window.location.search);
-                            window.location.href = `${loginUrl}?next=${next}`;
-                        });
-                        return;
-                    }
+        const request = new Request(
+            item.dataset.url,
+            {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'Accept': 'application/json',
+                },
+                mode: 'same-origin'
+            }
+        );
 
-                    if (!response.ok) {
-                        response.json().catch(() => ({})).then((data) => {
-                            alert(data.error || `Ошибка запроса (${response.status})`);
-                        });
-                        return;
-                    }
-
-                    response.json().then((data) => {
-                        const targetId = String(data.answer_id || item.dataset.correctAnswerId);
-
-                        for (const btn of correctButtons) {
-                            const isTarget = btn.dataset.correctAnswerId === targetId;
-                            btn.classList.toggle('active-btn', isTarget && data.is_correct);
-                        }
-
-                        const badges = document.querySelectorAll('span[data-correct-badge]');
-                        for (const badge of badges) {
-                            const isTarget = badge.dataset.correctBadge === targetId;
-                            badge.hidden = !(isTarget && data.is_correct);
-                        }
+        fetch(request)
+            .then((response) => {
+                if (response.status === 401) {
+                    response.json().catch(() => ({})).then((data) => {
+                        const loginUrl = data.login_url || '/login/';
+                        const next = encodeURIComponent(window.location.pathname + window.location.search);
+                        window.location.href = `${loginUrl}?next=${next}`;
                     });
-                })
-                .catch(() => {
-                    alert('Ошибка сети. Проверьте подключение.');
+                    return;
+                }
+
+                if (!response.ok) {
+                    response.json().catch(() => ({})).then((data) => {
+                        alert(data.error || `Ошибка запроса (${response.status})`);
+                    });
+                    return;
+                }
+
+                response.json().then((data) => {
+                    const targetId = String(data.answer_id || item.dataset.correctAnswerId);
+
+                    const correctButtons = document.querySelectorAll('button[data-correct-answer-id]');
+                    for (const btn of correctButtons) {
+                        const isTarget = btn.dataset.correctAnswerId === targetId;
+                        btn.classList.toggle('active-btn', isTarget && data.is_correct);
+                    }
+
+                    const badges = document.querySelectorAll('span[data-correct-badge]');
+                    for (const badge of badges) {
+                        const isTarget = badge.dataset.correctBadge === targetId;
+                        badge.hidden = !(isTarget && data.is_correct);
+                    }
                 });
-        });
-    }
+            })
+            .catch(() => {
+                alert('Ошибка сети. Проверьте подключение.');
+            });
+    });
 })();

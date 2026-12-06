@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Поиск{% if query %}: {{ query }}{% endif %} — AskPumpkin{% endblock %}
+
+{% block content %}
+<section class="questions-section">
+  <div class="content-header">
+    <h1 id="page-title">
+      {% if query %}
+        Search: «{{ query }}»
+      {% else %}
+        Search
+      {% endif %}
+    </h1>
+    <a href="{% url 'index' %}" id="hot-questions">New Questions</a>
+  </div>
+
+  {% for question in page_obj %}
+    {% include 'includes/question_item.html' %}
+  {% empty %}
+    {% if query %}
+      <h1>По запросу «{{ query }}» ничего не найдено</h1>
+    {% else %}
+      <h1>Введите поисковый запрос</h1>
+    {% endif %}
+  {% endfor %}
+
+  {% include 'includes/pagination.html' %}
+</section>
+
+<script src="{% static 'questions/js/votes.js' %}"></script>
+{% endblock %}

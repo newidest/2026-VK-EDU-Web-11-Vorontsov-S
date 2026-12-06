@@ -5,11 +5,15 @@ from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from questions.forms import AnswerForm,AskForm, MarkCorrectForm, VoteForm
+from .centrifugo import get_connection_token, get_question_channel, publish_new_answer
 from .models import Question, Answer, Tag
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.conf import settings
+from .cache import get_best_members, get_popular_tags
+from .tasks import publish_new_answer_task, send_email_task
 
 def get_base_context():
-    return {'popular_tags': Tag.objects.popular()}
+    return {'popular_tags': get_popular_tags(),"best_members": get_best_members()}
 
 
 def paginate(objects_list, request, per_page=10):
@@ -65,9 +69,32 @@ def question(request, question_id):
         form = AnswerForm(request.POST)
         if form.is_valid():
             answer=form.save(author=request.user.profile, question=item)
+            publish_new_answer(
+                item.id,
+                {
+                    'id': answer.id,
+                    'content': answer.content,
+                    'author': answer.user.user.username,
+                    'avatar_url': answer.user.avatar.url if answer.user.avatar else '',
+                    'rating': answer.rating,
+                    'created': answer.created.strftime('%d.%m.%y %H:%M'),
+                    'like_url': reverse('vote_answer', args=[answer.id, 'like']),
+                    'dislike_url': reverse('vote_answer', args=[answer.id, 'dislike']),
+                    'mark_correct_url': reverse('mark_correct_answer', args=[item.id, answer.id]),
+                },
+            )
             ids = list(Answer.objects.for_question(item).values_list('id', flat=True))
             page = ids.index(answer.id) // 30 +1
-            return HttpResponseRedirect(f"{reverse('question', args=[item.id])}?page={page}#answer-{answer.id}")
+            reciever_email=item.user.user.email
+            redirect_url=f"{reverse('question', args=[item.id])}?page={page}#answer-{answer.id}"
+            if reciever_email and item.user.id != request.user.profile.id:
+                send_email_task.delay(
+                    reciever=reciever_email,
+                    question_title=item.title,
+                    answer_author=answer.user.user.username,
+                    answer_url=request.build_absolute_uri(redirect_url)
+                )
+            return HttpResponseRedirect(redirect_url)
     else:
         form = AnswerForm()
 
@@ -86,6 +113,9 @@ def question(request, question_id):
             'question': item,
             'form': form,
             'is_question_author': is_question_author,
+            'centrifugo_ws_url': settings.CENTRIFUGO_WS_URL,
+            'centrifugo_token': get_connection_token(request.user),
+            'centrifugo_channel': get_question_channel(item.id),
         },
     )
 
@@ -164,3 +194,31 @@ def vote_question(request, question_id, vote_type):
 def vote_answer(request, answer_id, vote_type):
     return _vote(request, Answer, answer_id, vote_type)
 
+def search(request):
+    query = request.GET.get('q', '').strip()
+    queryset = Question.objects.search(query) if query else Question.objects.none()
+    return render_page(
+        request,
+        'questions/search.html',
+        queryset,
+        per_page=20,
+        extra_context={'query': query},
+        with_answer_counts=True,
+    )
+
+def search_suggest(request):
+    query = request.GET.get('q', '').strip()
+    if len(query) < 2:
+        return JsonResponse({'results': []})
+
+    questions = Question.objects.suggest(query, limit=7)
+    results = [
+        {
+            'id': q.id,
+            'title': q.title,
+            'snippet': (q.content[:100] + '...') if len(q.content) > 100 else q.content,
+            'url': reverse('question', args=[q.id]),
+        }
+        for q in questions
+    ]
+    return JsonResponse({'results': results})

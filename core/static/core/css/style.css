@@ -69,6 +69,7 @@ a:hover {
 }
 
 .navbar-search {
+  position: relative;
   display: flex;
   gap: 15px;
   background-color: black;
@@ -159,7 +160,7 @@ button {
   display: flex;
   align-items: baseline;
   gap: 30px;
-  margin-bottom: 30px;
+  margin: 30px;
   flex-wrap: wrap;
 }
 
@@ -655,4 +656,69 @@ input[type="file"].settings-form::file-selector-button:hover {
 .meta-correct-badge {
     color: #f59e0b;
     font-weight: 600;
+}
+
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background-color: #1c1a17;
+  border: 2px solid #fc9803;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  z-index: 1000;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.search-suggestions[hidden] {
+  display: none;
+}
+
+.search-suggestion-item {
+  display: block;
+  padding: 10px 15px;
+  text-decoration: none;
+  color: #fc9803;
+  border-bottom: 1px solid #fc980340;
+}
+
+.search-suggestion-item:last-child {
+  border-bottom: none;
+}
+
+.search-suggestion-item:hover {
+  background-color: #fc9803;
+  color: #1c1a17;
+  text-decoration: none;
+}
+
+.search-suggestion-title {
+  font-weight: bold;
+  font-size: 16px;
+  color: #fc9803;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-suggestion-snippet {
+  font-size: 13px;
+  color: #fc9803a2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-suggestion-item:hover .search-suggestion-title,
+.search-suggestion-item:hover .search-suggestion-snippet {
+  color: #1c1a17;
+}
+
+.search-suggestion-empty {
+  padding: 12px 15px;
+  font-size: 14px;
+  color: #fc9803a2;
 }
