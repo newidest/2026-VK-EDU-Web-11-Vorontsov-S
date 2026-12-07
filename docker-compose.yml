@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     env_file:
-      - .env.local
+      - .env.docker
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -18,7 +18,7 @@ services:
     build: .
     restart: unless-stopped
     env_file:
-      - .env.local
+      - .env.docker
     environment:
       - POSTGRES_HOST=db
     volumes:
@@ -63,7 +63,7 @@ services:
     build: .
     restart: unless-stopped
     env_file:
-      - .env.local
+      - .env.docker
     environment:
       - POSTGRES_HOST=db
     volumes:
@@ -79,7 +79,7 @@ services:
     build: .
     restart: unless-stopped
     env_file:
-      - .env.local
+      - .env.docker
     environment:
       - POSTGRES_HOST=db
     volumes:
